@@ -397,3 +397,43 @@ func TestWithStoredDetails_ShowsClosedPRsWhenTheQueryAsksForThem(t *testing.T) {
 	assert.False(t, m.prs[0].Waiting(), "a closed PR waits on nothing")
 	assert.NotEqual(t, refreshingMark, m.table.Rows()[0][0])
 }
+
+func TestHandleDetailsDone_CursorFollowsFocusedPRWhenRowsAboveLeave(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		closed []int
+		want   int // number of the PR under the cursor afterwards
+	}{
+		{"rows above leave", []int{1, 2}, 6},
+		{"rows below leave", []int{7}, 6},
+		{"focused row leaves with one above", []int{1, 6}, 7},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			m := detailModel(t)
+			m.table.SetCursor(5)
+
+			msg := detailsDoneMsg{}
+
+			for _, n := range tt.closed {
+				detail := detailFor(n)
+				detail.Closed = true
+
+				msg.ids = append(msg.ids, idOf(n))
+				msg.details = append(msg.details, detail)
+			}
+
+			m, _ = m.fetchIDs(msg.ids)
+			m, _ = m.handleDetailsDone(msg)
+
+			focused, ok := m.focusedPR()
+			require.True(t, ok)
+			assert.Equal(t, tt.want, focused.Number)
+		})
+	}
+}

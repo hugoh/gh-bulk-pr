@@ -160,17 +160,23 @@ const reopenSlack = 10 * time.Second
 // old, so a refresh doesn't blank the Checks and Merge columns while it loads.
 // When the query asks for open PRs, those known to be closed are dropped: the
 // search index lists them for a while after they close. One updated since it
-// closed was reopened, so its details are forgotten and fetched again. m.prs may be shared with the cache, so it
-// is copied, not edited.
+// closed was reopened, so its details are forgotten and fetched again. The
+// cursor moves up with the rows dropped above it. m.prs may be shared with the
+// cache, so it is copied, not edited.
 func (m Model) withStoredDetails() Model {
 	prs := make([]github.PR, 0, len(m.prs))
 	openOnly := isOpen(m.query)
+	cursor, droppedAbove := m.table.Cursor(), 0
 
-	for _, pull := range m.prs {
+	for row, pull := range m.prs {
 		if openOnly && m.knownClosed(pull) {
 			delete(m.selected, keyOf(pull))
 			m.hidden++
 			m.total = max(m.total-1, 0)
+
+			if row < cursor {
+				droppedAbove++
+			}
 
 			continue
 		}
@@ -183,6 +189,10 @@ func (m Model) withStoredDetails() Model {
 	}
 
 	m.prs = prs
+
+	if droppedAbove > 0 {
+		m.table.SetCursor(cursor - droppedAbove)
+	}
 
 	return m
 }
