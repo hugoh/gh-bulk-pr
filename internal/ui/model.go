@@ -59,6 +59,8 @@ type Model struct {
 	endCursor   string                 // where the next page starts
 	hasMore     bool
 	selected    map[prKey]bool
+	grouped     bool          // list each repo's PRs together
+	rank        map[prKey]int // each listed PR's place in the search results
 
 	screen    screen
 	actionKey string // l, c, m; set while the action awaits its text input
@@ -115,6 +117,8 @@ const (
 	colAuthor     = 12
 	colActive     = 6
 	numCols       = 9
+	repoColumn    = 1
+	titleColumn   = 3
 	cellPadding   = 2 // bubbles/table's default Cell style: Padding(0, 1), left+right
 
 	fixedColsSum       = colSelect + colRepo + colNumber + colChecks + colMerge + colAuto + colAuthor + colActive
@@ -178,6 +182,7 @@ func New(client *github.Client, query string) Model {
 		actionInput: actionTI,
 		pane:        viewport.New(),
 		selected:    map[prKey]bool{},
+		rank:        map[prKey]int{},
 		cache:       map[string]github.Page{},
 		details:     map[string]github.Detail{},
 		fetched:     map[string]fetchState{},

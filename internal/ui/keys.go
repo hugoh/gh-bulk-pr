@@ -10,7 +10,7 @@ type keyMap struct {
 	Select, SelectAll, Clear, Preview                                key.Binding
 	Filter, State, Author, Tab, Refresh, Checks, Open, OpenAll, Copy key.Binding
 	Label, Close, Merge, AutoMerge, Approve, Update, UpdateGitHub    key.Binding
-	Help, Quit                                                       key.Binding
+	Group, Help, Quit                                                key.Binding
 }
 
 func binding(helpKey, desc string, keys ...string) key.Binding {
@@ -46,6 +46,7 @@ func newKeyMap() keyMap {
 		Approve:      binding("v", "approve", "v"),
 		Update:       binding("u", "update", "u"),
 		UpdateGitHub: binding("U", "update on GitHub", "U"),
+		Group:        binding("R", "group by repo", "R"),
 		Help:         binding("?", "help", "?"),
 		Quit:         binding("q", "quit", "q"),
 	}
@@ -76,6 +77,7 @@ func (k keyMap) full() [][]key.Binding {
 			k.Open,
 			k.OpenAll,
 			k.Copy,
+			k.Group,
 		},
 		{
 			k.Label,

@@ -29,6 +29,8 @@ With nothing selected, `l`, `c`, `m`, `a`, `v`, `u` and `U` act on the PR under 
 
 `u` merges the base branch into each selected PR, for PRs that show `behind` when the repo requires branches to be up to date. Pair it with `a` so they merge once checks pass. Renovate and Dependabot PRs are updated differently: see [Bot-aware actions](#bot-aware-actions).
 
+`R` toggles grouping by repo: each repo's PRs are listed under a heading, which the cursor skips, repos ordered by their first search result. Only loaded PRs are grouped, so a further page can add rows inside groups above the cursor.
+
 `ctrl+c` quits at once from any screen; `q` needs a second press while PRs are selected. `O` asks for confirmation above {{ .OpenAllConfirmAbove }} PRs and opens at most {{ .OpenAllMax }}.
 
 Tabs (`1`/`2`): {{ range $i, $t := .Tabs }}{{ if $i }}, {{ end }}`{{ $t }}`{{ end }}. All share the base query `{{ .BaseQuery }}`. Editing the query with `/` deselects the tab unless it still matches one.

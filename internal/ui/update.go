@@ -129,11 +129,15 @@ func (m Model) handleMouse(msg tea.MouseWheelMsg) (Model, tea.Cmd) {
 		return m, nil
 	}
 
+	from := m.table.Cursor()
+
 	if delta < 0 {
 		m.table.MoveUp(-delta)
 	} else {
 		m.table.MoveDown(delta)
 	}
+
+	m = m.skipHeading(from)
 
 	return m.followCursor()
 }
@@ -160,7 +164,7 @@ func (m Model) handleResize(msg tea.WindowSizeMsg) Model {
 	m.filterInput.SetWidth(max(m.width-promptInputMargin, minInputWidth))
 	m.actionInput.SetWidth(max(m.width-promptInputMargin, minInputWidth))
 	m.pane.SetHeight(max(m.height-paneChrome, 1))
-	m.table.SetColumns(columnsForWidth(m.width))
+	m.table.SetColumns(m.columns())
 	m = m.syncTableHeight()
 
 	return m
@@ -234,7 +238,7 @@ func (m Model) handleListKey(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 		return m.refreshAll()
 	case key.Matches(
 		msg, keys.Checks, keys.Open, keys.OpenAll, keys.Copy, keys.State,
-		keys.Author, keys.Tab,
+		keys.Author, keys.Tab, keys.Group,
 		keys.Label, keys.Close, keys.Merge, keys.AutoMerge, keys.Approve, keys.Update, keys.UpdateGitHub,
 	):
 		return m.handleCommandKey(msg, openArmed)
@@ -242,7 +246,10 @@ func (m Model) handleListKey(msg tea.KeyPressMsg) (Model, tea.Cmd) {
 
 	var cmd tea.Cmd
 
+	from := m.table.Cursor()
 	m.table, cmd = m.table.Update(msg)
+	m = m.skipHeading(from)
+
 	m, follow := m.followCursor()
 
 	return m, tea.Batch(cmd, follow)
@@ -307,6 +314,8 @@ func (m Model) handleCommandKey(msg tea.KeyPressMsg, openArmed bool) (Model, tea
 		return m.openSelected(openArmed)
 	case key.Matches(msg, m.keys.Copy):
 		return m, m.copyFocusedURL()
+	case key.Matches(msg, m.keys.Group):
+		return m.toggleGrouping().followCursor()
 	case key.Matches(msg, m.keys.State):
 		return m.toggleState()
 	case key.Matches(msg, m.keys.Author):
@@ -386,7 +395,9 @@ func (m Model) toggleFocusedSelection() (Model, tea.Cmd) {
 		}
 
 		m = m.refreshRows()
+		from := m.table.Cursor()
 		m.table.MoveDown(1)
+		m = m.skipHeading(from)
 	}
 
 	return m.followCursor()
@@ -485,7 +496,7 @@ type prKey struct {
 func keyOf(pr github.PR) prKey { return prKey{pr.Repo, pr.Number} }
 
 func (m Model) focusedPR() (github.PR, bool) {
-	i := m.table.Cursor()
+	i := m.cursorPR()
 	if i < 0 || i >= len(m.prs) {
 		return github.PR{}, false
 	}
@@ -520,9 +531,9 @@ func (m Model) targetPRs() []github.PR {
 }
 
 func (m Model) refreshRows() Model {
-	m.table.SetRows(rowsFor(m.prs, m.selected, m.fetched))
+	m.table.SetRows(m.withHeadings(rowsFor(m.prs, m.selected, m.fetched)))
 
-	return m
+	return m.skipHeading(m.table.Cursor())
 }
 
 // rowsFor builds the table rows; for PRs that aren't detailed yet, the checks
