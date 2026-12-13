@@ -168,18 +168,7 @@ func colorColumn(
 	title string,
 	styleFor func(cell string) lipgloss.Style,
 ) string {
-	start, width, found := 1, 0, false // 1: the cell's left padding
-
-	for _, col := range cols {
-		if col.Title == title {
-			width, found = col.Width, true
-
-			break
-		}
-
-		start += col.Width + cellPadding
-	}
-
+	start, width, found := columnStart(cols, title)
 	if !found {
 		return rendered
 	}
@@ -315,10 +304,14 @@ func (m Model) loadMoreLine() string {
 }
 
 func (m Model) listWithPreview() string {
-	list := colorMerge(
-		colorChecks(m.table.View(), m.table.Columns()),
-		m.table.Columns(),
-	) + "\n" + m.loadMoreLine()
+	cols := m.table.Columns()
+	table := colorMerge(colorChecks(m.table.View(), cols), cols)
+
+	if m.grouped {
+		table = colorHeadings(table, cols)
+	}
+
+	list := table + "\n" + m.loadMoreLine()
 
 	if pr, ok := m.focusedPR(); ok && m.previewOpen {
 		sep := separatorStyle().Render(strings.Repeat("─", max(lipgloss.Width(list), 1)))
@@ -456,7 +449,7 @@ func (m Model) positionText() string {
 	}
 
 	total := max(m.total, len(m.prs))
-	text := fmt.Sprintf("%d of %d", m.table.Cursor()+1, total)
+	text := fmt.Sprintf("%d of %d", m.cursorPR()+1, total)
 
 	if total > len(m.prs) {
 		text += fmt.Sprintf(" · %d loaded", len(m.prs))

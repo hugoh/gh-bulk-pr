@@ -56,14 +56,11 @@ func (m Model) handleSearchDone(msg searchDoneMsg) Model {
 	if msg.err == nil {
 		focused, hadFocus := m.focusedPR()
 		m.prs, m.hidden = msg.PRs, 0
-		m = m.withStoredDetails()
+		m.rank = map[prKey]int{}
+		m = m.ranked(m.prs).withStoredDetails()
 		m.selected = survivingSelection(m.selected, m.prs)
 		m = m.storePaging(msg)
-
-		m = m.refreshRows()
-		if hadFocus {
-			m = m.refocus(keyOf(focused))
-		}
+		m = m.arrange(focused, hadFocus)
 
 		m.lastUpdated = time.Now()
 	}
@@ -73,9 +70,9 @@ func (m Model) handleSearchDone(msg searchDoneMsg) Model {
 
 // refocus moves the cursor to the PR with key, or to the top if it is gone.
 func (m Model) refocus(key prKey) Model {
-	m.table.SetCursor(slices.IndexFunc(m.prs, func(pr github.PR) bool { return keyOf(pr) == key }))
-
-	return m
+	return m.setCursorPR(
+		slices.IndexFunc(m.prs, func(pr github.PR) bool { return keyOf(pr) == key }),
+	)
 }
 
 func (m Model) handleMoreDone(msg searchDoneMsg) Model {
@@ -93,12 +90,13 @@ func (m Model) handleMoreDone(msg searchDoneMsg) Model {
 	}
 
 	m.moreErr = nil
+	focused, hadFocus := m.focusedPR()
 	m.prs = appendNew(m.prs, msg.PRs)
-	m = m.withStoredDetails()
+	m = m.ranked(m.prs).withStoredDetails()
 	m = m.storePaging(msg)
 	m.lastUpdated = time.Now()
 
-	return m.refreshRows()
+	return m.arrange(focused, hadFocus)
 }
 
 // storePaging records where the next page starts and caches everything
@@ -106,7 +104,7 @@ func (m Model) handleMoreDone(msg searchDoneMsg) Model {
 func (m Model) storePaging(msg searchDoneMsg) Model {
 	m.total, m.endCursor, m.hasMore = max(msg.Total-m.hidden, 0), msg.EndCursor, msg.HasNext
 	m.cache[msg.query] = github.Page{
-		PRs:       m.prs,
+		PRs:       m.ordered(false),
 		Total:     m.total,
 		EndCursor: m.endCursor,
 		HasNext:   m.hasMore,
@@ -119,7 +117,7 @@ func (m Model) storePaging(msg searchDoneMsg) Model {
 // loadMoreMargin rows of the last loaded one. A failed page is retried by the
 // next cursor move.
 func (m Model) maybeLoadMore() (Model, tea.Cmd) {
-	if !m.hasMore || m.loading || m.loadingMore || m.table.Cursor() < len(m.prs)-loadMoreMargin {
+	if !m.hasMore || m.loading || m.loadingMore || m.cursorPR() < len(m.prs)-loadMoreMargin {
 		return m, nil
 	}
 
@@ -192,7 +190,11 @@ func (m Model) refreshAll() (Model, tea.Cmd) {
 func (m Model) withResults(page github.Page) Model {
 	m.prs, m.total, m.endCursor, m.hasMore = page.PRs, page.Total, page.EndCursor, page.HasNext
 
-	return m.withStoredDetails()
+	m.rank = map[prKey]int{}
+	m = m.ranked(m.prs).withStoredDetails()
+	m.prs = m.ordered(m.grouped)
+
+	return m
 }
 
 // runQuery makes query current, selecting the tab it matches (if any),

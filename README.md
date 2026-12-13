@@ -47,6 +47,7 @@ Press `?` in the app for this list.
 | `o` | open |
 | `O` | open all |
 | `y` | copy url |
+| `R` | group by repo |
 | `l` | label |
 | `c` | close |
 | `m` | merge |
@@ -64,6 +65,8 @@ With nothing selected, `l`, `c`, `m`, `a`, `v`, `u` and `U` act on the PR under 
 `a` toggles auto-merge on each selected PR: it enables it where it is off and disables it where it is on. PRs with auto-merge enabled show `on` in the Auto column. A PR that is already ready to merge has nothing to wait for (GitHub refuses auto-merge on it), so `a` merges it right away; the confirm screen marks those PRs `merges now` and needs an explicit `y`. Repos with auto-merge turned off fail for the PRs that need it.
 
 `u` merges the base branch into each selected PR, for PRs that show `behind` when the repo requires branches to be up to date. Pair it with `a` so they merge once checks pass. Renovate and Dependabot PRs are updated differently: see [Bot-aware actions](#bot-aware-actions).
+
+`R` toggles grouping by repo: each repo's PRs are listed under a heading, which the cursor skips, repos ordered by their first search result. Only loaded PRs are grouped, so a further page can add rows inside groups above the cursor.
 
 `ctrl+c` quits at once from any screen; `q` needs a second press while PRs are selected. `O` asks for confirmation above 5 PRs and opens at most 20.
 

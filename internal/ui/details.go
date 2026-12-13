@@ -53,7 +53,7 @@ func (m Model) detailsCmd(ids []string) tea.Cmd {
 // cursor, so that scrolling asks for a batch of rows at a time instead of one
 // request per keypress.
 func (m Model) wantedDetails() []string {
-	cursor, screen := m.table.Cursor(), max(m.table.Height(), 1)
+	cursor, screen := m.cursorPR(), max(m.table.Height(), 1)
 	first, end := max(cursor-screen, 0), min(cursor+detailLookahead*screen+1, len(m.prs))
 
 	var rows []int
@@ -166,7 +166,7 @@ const reopenSlack = 10 * time.Second
 func (m Model) withStoredDetails() Model {
 	prs := make([]github.PR, 0, len(m.prs))
 	openOnly := isOpen(m.query)
-	cursor, droppedAbove := m.table.Cursor(), 0
+	cursor, droppedAbove := m.cursorPR(), 0
 
 	for row, pull := range m.prs {
 		if openOnly && m.knownClosed(pull) {
@@ -191,7 +191,7 @@ func (m Model) withStoredDetails() Model {
 	m.prs = prs
 
 	if droppedAbove > 0 {
-		m.table.SetCursor(cursor - droppedAbove)
+		m = m.setCursorPR(cursor - droppedAbove)
 	}
 
 	return m
