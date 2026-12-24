@@ -266,8 +266,7 @@ const pendingDetailsResponseJSON = `{
       {
         "id": "PR_wait",
         "mergeStateStatus": "BLOCKED",
-        "commits": {"nodes": [{"commit": {"statusCheckRollup": {
-          "state": "PENDING",
+        "commits": {"nodes": [{"commit": {"statusCheckRollup": {"state": "PENDING"}, "checks": {
           "contexts": {"nodes": [
             {"context": "renovate/stability-days", "state": "PENDING"},
             {"context": "ci/lint", "state": "SUCCESS"},
@@ -291,7 +290,9 @@ func TestDetails_PendingChecks(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, details, 1)
 
-	assert.Contains(t, sent, "contexts")
+	assert.Contains(t, sent, "statusCheckRollup { state }",
+		"with contexts beside it, state counts cancelled runs that a newer run replaced")
+	assert.Contains(t, sent, "checks: statusCheckRollup { contexts(")
 	assert.Equal(t, ChecksPending, details[0].Checks)
 	assert.Equal(t, []string{stabilityDays, "build"}, details[0].Pending)
 }

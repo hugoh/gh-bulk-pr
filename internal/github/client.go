@@ -72,13 +72,13 @@ query($ids: [ID!]!) {
         ... on Team { name }
       } } }
       commits(last: 1) {
-        nodes { commit { statusCheckRollup {
-          state
-          contexts(first: 50) { nodes {
+        nodes { commit {
+          statusCheckRollup { state }
+          checks: statusCheckRollup { contexts(first: 50) { nodes {
             ... on StatusContext { context state }
             ... on CheckRun { name status }
-          } }
-        } } }
+          } } }
+        } }
       }
     }
   }
@@ -151,8 +151,10 @@ type detailNode struct {
 	Commits struct {
 		Nodes []struct {
 			Commit struct {
-				StatusCheckRollup struct {
-					State    string
+				// Requested apart from Checks: next to contexts, GitHub's
+				// state counts cancelled runs that a newer run replaced.
+				StatusCheckRollup struct{ State string }
+				Checks            struct {
 					Contexts struct {
 						Nodes []checkContext
 					}
@@ -293,9 +295,9 @@ func detailFromNode(node detailNode) Detail {
 	}
 
 	if len(node.Commits.Nodes) > 0 {
-		rollup := node.Commits.Nodes[0].Commit.StatusCheckRollup
+		commit := node.Commits.Nodes[0].Commit
 
-		switch rollup.State {
+		switch commit.StatusCheckRollup.State {
 		case "SUCCESS":
 			result.Checks = ChecksPass
 		case "FAILURE", "ERROR":
@@ -304,7 +306,7 @@ func detailFromNode(node detailNode) Detail {
 			result.Checks = ChecksPending
 		}
 
-		for _, ctx := range rollup.Contexts.Nodes {
+		for _, ctx := range commit.Checks.Contexts.Nodes {
 			if name := ctx.pendingName(); name != "" {
 				result.Pending = append(result.Pending, name)
 			}
