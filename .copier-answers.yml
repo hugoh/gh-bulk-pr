@@ -1,17 +1,11 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: v1.37.3
+_commit: v1.37.7
 _src_path: https://github.com/hugoh/go-tools.git
 coverage_total: 90
 gen_check_cmd: git diff --exit-code README.md
 gen_cmd:
 - go generate ./...
 - rumdl check --fix README.md
-gen_outputs:
-- README.md
-gen_sources:
-- README.md.tpl
-- cmd/**/*.go
-- internal/**/*.go
 golangci_extra_disable: []
 golangci_extra_exclusions: []
 golangci_settings: ''
