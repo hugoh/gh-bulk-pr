@@ -32,12 +32,12 @@ concurrency:
 
 jobs:
   hk:
-    uses: hugoh/go-tools/.github/workflows/go-hk.yml@5363dda7cfc774677a26e58661cd3f11e727dbd8 # v1.37.8
+    uses: hugoh/go-tools/.github/workflows/go-hk.yml@ba913883ab10382da72243c6cf7d7145aaa8b241 # v1.37.10
     permissions:
       contents: read
 
   goci:
-    uses: hugoh/go-tools/.github/workflows/go-ci.yml@5363dda7cfc774677a26e58661cd3f11e727dbd8 # v1.37.8
+    uses: hugoh/go-tools/.github/workflows/go-ci.yml@ba913883ab10382da72243c6cf7d7145aaa8b241 # v1.37.10
     permissions:
       contents: read
 
@@ -56,7 +56,7 @@ jobs:
 
   release:
     needs: ci-gate
-    uses: hugoh/go-tools/.github/workflows/go-release.yml@5363dda7cfc774677a26e58661cd3f11e727dbd8 # v1.37.8
+    uses: hugoh/go-tools/.github/workflows/go-release.yml@ba913883ab10382da72243c6cf7d7145aaa8b241 # v1.37.10
     permissions:
       contents: write
       id-token: write
